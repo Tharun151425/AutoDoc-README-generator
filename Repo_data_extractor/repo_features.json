@@ -1,0 +1,277 @@
+{
+  "original_readme": "# Journal Hub\n\nA platform where authors can upload articles to a journal. Visitors can explore and read the articles, while authors can log in, manage, and upload their works. The website is built using React for the frontend and Firebase for the backend.\n\n[![GitHub VishalBhat07](https://img.shields.io/badge/GitHub-VishalBhat07-red?style=for-the-badge&logo=github)](https://github.com/VishalBhat07)\n<br>\n[![GitHub SRNI-2005](https://img.shields.io/badge/GitHub-srni--2005-blue?style=for-the-badge&logo=github)](https://github.com/SRNI-2005)\n\n\n## Features\n\n- **User Authentication:** Sign-up and sign-in functionality for authors.\n- **Article Upload:** Authors can upload articles with relevant metadata (title, author, description, keywords, etc.).\n- **File Upload:** Articles are uploaded with associated files (PDF, DOCX, etc.).\n- **Firebase Integration:** Firebase is used for authentication and Firestore as the database to store article metadata.\n- **Responsive Design:** Works across devices, ensuring a smooth experience on mobile, tablet, and desktop.\n\n## Technologies Used\n\n- **Frontend:** React, HTML5, CSS3\n- **Backend:** Firebase Authentication, Firebase Firestore\n- **Hosting:** Firebase Hosting (or other options if applicable)\n\n## Project Setup\n\n### Prerequisites\n\n- **Node.js** installed\n- **Firebase** account\n\n### Clone the repository\n\n```bash\ngit clone https://github.com/VishalBhat07/journal-website.git\ncd journal-website\nnpm install\n```\n\n### Set up environment variables\n- Create a .env file in the root of the project with the following content:\n```bash\nVITE_FIREBASE_API_KEY=your-api-key\nVITE_FIREBASE_AUTH_DOMAIN=your-auth-domain\nVITE_FIREBASE_PROJECT_ID=your-project-id\nVITE_FIREBASE_STORAGE_BUCKET=your-storage-bucket\nVITE_FIREBASE_MESSAGING_SENDER_ID=your-messaging-sender-id\nVITE_FIREBASE_APP_ID=your-app-id\nVITE_FIREBASE_MEASUREMENT_ID=your-measurement-id\n```\n- Replace the values with your Firebase project configuration, which can be found in your Firebase console.\n\n### Start the Development Server\n```bash\nnpm run dev\n```\n- The app will start on ``http://localhost:3000/``.\n\n### Firebase Configuration\n- Ensure you have set up Firebase Authentication and Firestore in your Firebase console to handle user login and data storage.\n\n### Deployment\nTo deploy the application, you can use Firebase Hosting or any other platform:\n\n1. Install Firebase CLI if not already installed:\n```bash\nnpm install -g firebase-tools\n```\n2. Login to Firebase:\n```bash\nfirebase login\n```\n3. Initialize Firebase in the project:\n```bash\nfirebase init\n```\n4. Deploy the project:\n```bash\nfirebase deploy\n```\n\n### Folder Structure\n\n```bash\nsrc/\n\u251c\u2500\u2500 components/        # Reusable components like Navbar, ArticleList, UploadPopup\n\u251c\u2500\u2500 firebase.js        # Firebase configuration\n\u251c\u2500\u2500 App.jsx            # Main application component\n\u251c\u2500\u2500 index.js           # Entry point of the React app\n\u251c\u2500\u2500 styles/            # Global CSS files\n```\n\n### Usage\n\n- Authors can sign up or log in to the platform.\n- Once logged in, authors can upload articles with relevant information.\n- Visitors to the platform can view and read uploaded articles.\n\n\n### Future Enhancements\n\nImplement advanced search functionality based on keywords and authors.\nAdd support for multiple file formats.\nImprove UI/UX with a better article preview feature.\n\n```bash\nThis README covers all the essential parts of our project, including setup, usage, and deployment steps.\n```\n\n\n\n\n",
+  "file_tree": "README.md\nfrontend\\.gitignore\nfrontend\\Admin\\admins.js\nfrontend\\README.md\nfrontend\\eslint.config.js\nfrontend\\fonts\\Nura-Black.ttf\nfrontend\\fonts\\Nura-Bold.ttf\nfrontend\\fonts\\Nura-ExtraBold.ttf\nfrontend\\fonts\\Nura-ExtraLight.ttf\nfrontend\\fonts\\Nura-Light.ttf\nfrontend\\fonts\\Nura-Medium.ttf\nfrontend\\fonts\\Nura-Normal.ttf\nfrontend\\fonts\\Nura-SemiBold.ttf\nfrontend\\fonts\\Nura-Thin.ttf\nfrontend\\index.html\nfrontend\\package-lock.json\nfrontend\\package.json\nfrontend\\public\\advertisement.png\nfrontend\\public\\android-chrome-192x192.png\nfrontend\\public\\android-chrome-512x512.png\nfrontend\\public\\apple-touch-icon.png\nfrontend\\public\\favicon-16x16.png\nfrontend\\public\\favicon-32x32.png\nfrontend\\public\\favicon.ico\nfrontend\\public\\logo.png\nfrontend\\public\\vol1issue1.png\nfrontend\\public\\vol1issue2.png\nfrontend\\src\\AllRoutes.jsx\nfrontend\\src\\App.css\nfrontend\\src\\App.jsx\nfrontend\\src\\AppContext.jsx\nfrontend\\src\\articleService.js\nfrontend\\src\\firebaseConfig.js\nfrontend\\src\\index.css\nfrontend\\src\\main.jsx\nfrontend\\src\\pages\\AcademicBenefits.jsx\nfrontend\\src\\pages\\AuthorGuidelines.jsx\nfrontend\\src\\pages\\CallForPaper.jsx\nfrontend\\src\\pages\\IndustryBenefits.jsx\nfrontend\\vercel.json\nfrontend\\vite.config.js",
+  "file_summaries": [
+    {
+      "file": "journal-website\\frontend\\src\\pages\\IndustryBenefits.jsx",
+      "technical_summary": "This file defines a React component for displaying industry benefits. It uses React and Bootstrap for styling. The component includes an accordion for collapsible content.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\PageNotFound\\PageNotFound.jsx",
+      "technical_summary": "This file defines a React component for a 404 page not found error. It uses React and React Router for navigation. The component displays a simple error message and a link to the home page.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\Publication\\publication.jsx",
+      "technical_summary": "This file defines a React component for displaying publications. It uses React and React Bootstrap for styling. The component includes a carousel for navigating through publications.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\vite.config.js",
+      "technical_summary": "This file defines the configuration for the Vite development server. It imports the React plugin and defines the default configuration. The configuration is used for building and serving the React application.",
+      "file_role": "config"
+    },
+    {
+      "file": "journal-website\\README.md",
+      "technical_summary": "This file provides an overview of the Journal Hub project. It describes the features and functionality of the platform, including user authentication and article upload. The file is written in Markdown and includes links to GitHub repositories.",
+      "file_role": "doc"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\main.jsx",
+      "technical_summary": "This file sets up the React application with StrictMode and BrowserRouter.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\AcademicBenefits\\AcademicBenefits.jsx",
+      "technical_summary": "This file defines the AcademicBenefits component, which renders an accordion.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\AcademicBenefits.jsx",
+      "technical_summary": "This file defines the AcademicBenefits component, which renders an accordion.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\AdvertisementTariff\\AdvertisementTariff.jsx",
+      "technical_summary": "This file defines the AdvertisementTariff component, which displays tariff details.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\AuthorGuidelines.jsx",
+      "technical_summary": "This file defines the AuthorGuidelines component, which renders an accordion.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\BankDetails\\BankDetails.jsx",
+      "technical_summary": "This file defines the BankDetails component, which displays bank account information.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\BoardOfMembers\\boardOfMember.jsx",
+      "technical_summary": "This file defines the BoardOfMember component, which renders a table of board members.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\CallForPaper.jsx",
+      "technical_summary": "This file defines the CallForPaper component, which displays a call for paper message.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\Guidelines\\guidelines.jsx",
+      "technical_summary": "This file defines the AuthorGuidelines component, which renders an accordion.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\pages\\IndustryBenefits\\IndustryBenefits.jsx",
+      "technical_summary": "This file defines the IndustryBenefits component, which renders an accordion.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\Admin\\admins.js",
+      "technical_summary": "Stores admin email addresses in an array.",
+      "file_role": "util"
+    },
+    {
+      "file": "journal-website\\frontend\\eslint.config.js",
+      "technical_summary": "Configures ESLint for the project, including rules and plugins.",
+      "file_role": "config"
+    },
+    {
+      "file": "journal-website\\frontend\\package.json",
+      "technical_summary": "Defines the project's dependencies and scripts.",
+      "file_role": "config"
+    },
+    {
+      "file": "journal-website\\frontend\\README.md",
+      "technical_summary": "Provides an overview of the project, including its setup and plugins.",
+      "file_role": "doc"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\AllRoutes.jsx",
+      "technical_summary": "Defines the routes for the application using React Router.",
+      "file_role": "router"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\App.jsx",
+      "technical_summary": "Renders the main application component, including the navbar and routes.",
+      "file_role": "page"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\AppContext.jsx",
+      "technical_summary": "Provides context for user authentication and mobile device detection.",
+      "file_role": "controller"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\articleService.js",
+      "technical_summary": "Provides functions for interacting with articles, including uploading and deleting.",
+      "file_role": "service"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\ApprovedArticleCard\\ApprovedArticleCard.jsx",
+      "technical_summary": "Renders a card for an approved article, including a delete button.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\ApprovedArticles\\ApprovedArticles.jsx",
+      "technical_summary": "Renders a list of approved articles, including their details and a delete button.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\Navbar\\SingleLink\\SingleLink.jsx",
+      "technical_summary": "This is a React component that renders a single link in the navbar. It uses the useLocation and useNavigate hooks from react-router-dom. The link is highlighted when it matches the current location.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\PreviousIssues\\PreviousIssues.jsx",
+      "technical_summary": "This is a React component that fetches and displays a list of previous issues. It uses the useState and useEffect hooks to manage the component's state. The fetchArticles function is used to retrieve the articles from the server.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\QuickLinks\\QuickLinks.jsx",
+      "technical_summary": "This is a React component that renders a list of quick links. It uses the Link component from react-router-dom to create links to different routes. The component is simple and only renders a list of links.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\ReviewArticleCard\\ReviewArticleCard.jsx",
+      "technical_summary": "This is a React component that renders a card for reviewing an article. It uses the moveArticle and deleteArticle functions from the articleService to manage the article's state. The component handles approve and reject actions.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\RunningText\\RunningText.jsx",
+      "technical_summary": "This is a simple React component that renders a running text. It uses CSS modules to style the component. The component only renders a single text element.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\Sidebar\\Sidebar.jsx",
+      "technical_summary": "This is a React component that renders a sidebar. It uses the useContext hook to access the MobileContext and manages the sidebar's state. The component renders a list of links and icons.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\SignupDialog\\SignupDialog.jsx",
+      "technical_summary": "This is a React hook that manages a dialog. It uses the useRef hook to create a reference to the dialog element. The hook provides functions to open and close the dialog.",
+      "file_role": "util"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\SignUpModal\\SignUpModal.jsx",
+      "technical_summary": "This is a React component that renders a sign-up modal. It uses the useContext hook to access the UserContext and manages the sign-up form's state. The component handles the sign-up action using Firebase authentication.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\UploadPopup\\UploadPopup.jsx",
+      "technical_summary": "This is a React component that renders an upload popup. It uses the useState hook to manage the form's state and the uploadArticle function from the articleService to handle the upload action.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\firebaseConfig.js",
+      "technical_summary": "This is a JavaScript file that configures Firebase. It uses environment variables to initialize the Firebase app and exports the auth and db instances.",
+      "file_role": "config"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\ArticleCard\\ArticleCard.jsx",
+      "technical_summary": "This component displays a table of articles with their title, author, date, and link. It uses React to render the table and its data. The component is designed to be reusable and can be easily integrated into other parts of the application.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\CurrentIssues\\CurrentIssues.jsx",
+      "technical_summary": "This component fetches and displays a list of current issues using the fetchArticles function from the articleService. It uses React Hooks to manage state and handle side effects. The component is designed to be dynamic and update in real-time as new issues are added.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\Flowchart\\Flowchart.jsx",
+      "technical_summary": "This component renders a flowchart that illustrates the publication process. It uses React to render the chart and its components. The flowchart is designed to be informative and easy to follow, providing a clear visual representation of the publication process.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\Footer\\Footer.jsx",
+      "technical_summary": "This component renders the footer of the application, including social links and a scroll to top function. It uses React and MDBReact UI Kit to render the footer and its components. The footer is designed to be functional and provide easy access to important links.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\Home\\Hero.jsx",
+      "technical_summary": "This component renders the hero section of the homepage, including a journal card and other relevant information. It uses React and CSS Modules to render the hero section and its components. The hero section is designed to be visually appealing and provide a clear introduction to the journal.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\ImageCarousel\\ImageCarousel.jsx",
+      "technical_summary": "This component renders an image carousel that displays a list of images with links to their corresponding articles. It uses React and CSS to render the carousel and its components. The carousel is designed to be dynamic and update in real-time as new images are added.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\JournalCard\\JournalCard.jsx",
+      "technical_summary": "This component renders a journal card that includes an image carousel and other relevant information. It uses React and CSS Modules to render the journal card and its components. The journal card is designed to be visually appealing and provide a clear introduction to the journal.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\LoginModal\\LoginModal.jsx",
+      "technical_summary": "This component renders a login modal that allows users to log in to the application. It uses React and Firebase to handle authentication and render the modal and its components. The login modal is designed to be secure and easy to use, providing a seamless login experience for users.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\Navbar\\NavAccordion\\NavAccordion.jsx",
+      "technical_summary": "This component renders a navigation accordion that includes a list of links and sublinks. It uses React and CSS Modules to render the accordion and its components. The accordion is designed to be functional and provide easy access to important links.",
+      "file_role": "component"
+    },
+    {
+      "file": "journal-website\\frontend\\src\\components\\Navbar\\Navbar.jsx",
+      "technical_summary": "This component renders the navigation bar of the application, including a list of links and accordion groups. It uses React and CSS Modules to render the navigation bar and its components. The navigation bar is designed to be functional and provide easy access to important links.",
+      "file_role": "component"
+    }
+  ],
+  "project_observations": {
+    "total_files": 106,
+    "file_types": {
+      ".md": 2,
+      "": 1,
+      ".js": 5,
+      ".html": 1,
+      ".json": 10,
+      ".ttf": 9,
+      ".png": 9,
+      ".ico": 1,
+      ".jsx": 37,
+      ".css": 31
+    },
+    "main_language": "JavaScript",
+    "has_readme": true,
+    "has_package_json": false
+  },
+  "tech_stack": [
+    "JavaScript"
+  ],
+  "usage_examples": [
+    "Visit 'http://localhost:3000' to view the homepage of the Journal Hub application",
+    "Navigate to '/publication' to view the publications page, which includes a carousel for navigating through publications",
+    "Visit '/author-guidelines' to view the author guidelines page, which renders an accordion with guidelines for authors",
+    "Navigate to '/board-of-members' to view the board of members page, which displays a table of board members",
+    "Visit '/call-for-paper' to view the call for paper page, which displays a call for paper message"
+  ],
+  "installation_steps": [
+    "1. Clone the repository using the command 'git clone https://github.com/your-repo/journal-website.git'",
+    "2. Navigate to the frontend directory using 'cd journal-website/frontend'",
+    "3. Install dependencies using 'npm install' or 'yarn install'",
+    "4. Start the Vite development server using 'npm run dev' or 'yarn dev'",
+    "5. Open a web browser and navigate to 'http://localhost:3000' to view the application"
+  ],
+  "api_endpoints": [],
+  "screenshots": [],
+  "contributors": [
+    "SRNI-2005"
+  ],
+  "demo_url": "https://img.shields.io/badge/GitHub-VishalBhat07-red?style=for-the-badge&logo=github",
+  "test_info": {
+    "frameworks": [],
+    "has_tests": false,
+    "test_scripts": []
+  }
+}

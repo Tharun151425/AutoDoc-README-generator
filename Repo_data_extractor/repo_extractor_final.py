@@ -11,6 +11,7 @@ from git import Repo
 import re
 import textwrap
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
 # --------- LLM CONFIG ---------
@@ -22,7 +23,16 @@ BATCH_SIZE = 10
 
 
 def get_api_key() -> str:
-    return os.environ.get("GROQ_API_KEY", "").strip()
+    return os.environ.get("GROQ_API_KEY", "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").strip()
+
+
+def clean_json_text(text: str) -> str:
+    """Remove markdown code blocks from JSON response."""
+    if "```" in text:
+        match = re.search(r"```(?:json)?(.*?)```", text, re.DOTALL)
+        if match:
+            return match.group(1).strip()
+    return text.strip()
 
 
 def llm_chat(prompt: str, max_tokens: int = 512) -> str:
@@ -191,7 +201,7 @@ def find_important_files(root: Path) -> list[Path]:
     return sorted(files)[:50]
 
 
-def simple_file_info(path: Path, max_bytes: int = 1000) -> dict:
+def simple_file_info(path: Path, max_bytes: int = 4000) -> dict:
     info = {"path": str(path.relative_to(Path.cwd()))}
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")[:max_bytes]
@@ -218,12 +228,9 @@ def llm_file_summaries(important_files: list[Path]) -> list[dict]:
             for p in important_files
         ]
 
-    all_summaries = []
-    for batch_idx, i in enumerate(range(0, len(important_files), BATCH_SIZE)):
-        batch = important_files[i : i + BATCH_SIZE]
-        print(f"📄 Processing batch {batch_idx + 1} ({len(batch)} files)...")
-        
-        infos = [simple_file_info(p) for p in batch]
+    def process_batch(batch_files, batch_id):
+        print(f"📄 Processing batch {batch_id} ({len(batch_files)} files)...")
+        infos = [simple_file_info(p) for p in batch_files]
         chunks = []
         for idx, info in enumerate(infos):
             excerpt = info.get("excerpt", "")[:800]
@@ -249,21 +256,32 @@ def llm_file_summaries(important_files: list[Path]) -> list[dict]:
 
         raw = llm_chat(prompt, max_tokens=2000)
         try:
-            data = json.loads(raw)
+            data = json.loads(clean_json_text(raw))
             if isinstance(data, list):
-                all_summaries.extend(data)
-                print(f"✅ Batch {batch_idx + 1} OK")
-                continue
+                print(f"✅ Batch {batch_id} OK")
+                return data
         except Exception as e:
-            print(f"⚠️  Batch {batch_idx + 1} parse failed: {e}")
+            print(f"⚠️  Batch {batch_id} parse failed: {e}")
 
         # Fallback for failed batch
+        fallback = []
         for info in infos:
-            all_summaries.append({
+            fallback.append({
                 "file": info["path"],
                 "technical_summary": f"Analysis failed for {Path(info['path']).name}",
                 "file_role": "unknown",
             })
+        return fallback
+
+    all_summaries = []
+    batches = [important_files[i : i + BATCH_SIZE] for i in range(0, len(important_files), BATCH_SIZE)]
+    
+    print(f"🚀 Processing {len(batches)} batches in parallel...")
+    
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        futures = {executor.submit(process_batch, batch, i+1): i for i, batch in enumerate(batches)}
+        for future in as_completed(futures):
+            all_summaries.extend(future.result())
 
     return all_summaries
 
@@ -306,7 +324,7 @@ def generate_install_from_summaries(file_summaries: list[dict], pkg_data: dict) 
     
     raw = llm_chat(prompt, max_tokens=800)
     try:
-        data = json.loads(raw)
+        data = json.loads(clean_json_text(raw))
         return (
             data.get("installation_steps", []),
             data.get("usage_examples", [])
@@ -362,14 +380,41 @@ def parse_package_json(root: Path) -> dict:
     }
 
 
+def parse_python_deps(root: Path) -> list[str]:
+    deps = set()
+    # Check requirements.txt
+    req_file = root / "requirements.txt"
+    if req_file.exists():
+        content = req_file.read_text(errors="ignore")
+        # Match start of lines, ignoring comments/flags
+        found = re.findall(r'^([a-zA-Z0-9\-_]+)', content, re.MULTILINE)
+        deps.update(found)
+    
+    # Check pyproject.toml (basic parsing)
+    toml_file = root / "pyproject.toml"
+    if toml_file.exists():
+        content = toml_file.read_text(errors="ignore")
+        # Simple heuristic for dependencies
+        deps.update(re.findall(r'([a-zA-Z0-9\-_]+)\s*=', content))
+        
+    return list(deps)
+
+
 def detect_tech_stack(root: Path) -> list[str]:
     tech = set()
     pkg = parse_package_json(root)
     deps = set(pkg.get("dependencies", [])) | set(pkg.get("devDependencies", []))
+    
+    # Add Python deps
+    py_deps = parse_python_deps(root)
+    deps.update(py_deps)
+
     mapping = {
         "react": "React", "next": "Next.js", "express": "Express", "mongoose": "Mongoose",
         "axios": "Axios", "vite": "Vite", "jest": "Jest", "vitest": "Vitest",
         "tailwindcss": "Tailwind CSS", "typescript": "TypeScript", "firebase": "Firebase",
+        "flask": "Flask", "django": "Django", "fastapi": "FastAPI", "pandas": "Pandas",
+        "numpy": "NumPy", "scikit-learn": "Scikit-learn", "torch": "PyTorch", "tensorflow": "TensorFlow",
     }
     for d in deps:
         lower = d.lower()
