@@ -3,3 +3,8 @@ Flask-CORS
 gitpython
 groq
 psutil
+python-dotenv
+google-generativeai
+sentence-transformers
+faiss-cpu
+numpy
