@@ -34,6 +34,7 @@ instance/
 # Extracted repositories
 extracted_repos/
 temp_repos/
+readme_output/
 
 # IDE
 .vscode/

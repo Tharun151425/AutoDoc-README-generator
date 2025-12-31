@@ -229,6 +229,19 @@ def generate_fallback_readme(features: dict) -> str:
     tech_stack = features.get("tech_stack", [])
     installation = features.get("installation_steps", [])
     usage = features.get("usage_examples", [])
+    tech_stack_section = "\n".join([f"- {tech}" for tech in tech_stack]) if tech_stack else "- Not specified"
+    
+    installation_section = "\n".join([f"{i+1}. {step}" for i, step in enumerate(installation)]) if installation else """```bash
+# Clone the repository
+git clone <repo-url>
+
+# Install dependencies
+npm install
+# or
+pip install -r requirements.txt
+```"""
+    
+    usage_section = "\n".join([f"- {example}" for example in usage]) if usage else "Run the application according to the framework documentation."
     
     readme = f"""# {name}
 
@@ -236,15 +249,13 @@ def generate_fallback_readme(features: dict) -> str:
 
 ## 🛠️ Tech Stack
 
-{chr(10).join([f"- {tech}" for tech in tech_stack]) if tech_stack else "- Not specified"}
-
+{tech_stack_section}
 ## 📦 Installation
 
-{chr(10).join([f"{i+1}. {step}" for i, step in enumerate(installation)]) if installation else "```bash\n# Clone the repository\ngit clone <repo-url>\n\n# Install dependencies\nnpm install\n# or\npip install -r requirements.txt\n```"}
-
+{installation_section}
 ## 🚀 Usage
 
-{chr(10).join([f"- {example}" for example in usage]) if usage else "Run the application according to the framework documentation."}
+{usage_section}
 
 ## 📄 License
 

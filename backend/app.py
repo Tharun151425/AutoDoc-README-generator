@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from repo_extractor import extract_repo_features
+from readme_converter import save_readme
 
 # Lazy imports for RAG and Gemini (to handle missing dependencies gracefully)
 rag_search = None
@@ -52,6 +53,10 @@ CORS(app)  # Enable CORS for frontend communication
 # Create output directory for storing extracted JSONs
 OUTPUT_DIR = Path(__file__).parent / "extracted_repos"
 OUTPUT_DIR.mkdir(exist_ok=True)
+
+# Create output directory for storing generated READMEs
+README_OUTPUT_DIR = Path(__file__).parent / "readme_output"
+README_OUTPUT_DIR.mkdir(exist_ok=True)
 
 @app.route('/healthy', methods=['GET'])
 def health_check():
@@ -238,6 +243,18 @@ def generate_documentation():
                 'content_preview': readme.get('content_preview', '')
             })
         
+        # Step 4: Save README.md to file
+        print("\n💾 Step 4: Saving README.md...")
+        readme_filename = f"{repo_name}_README.md"
+        readme_path = README_OUTPUT_DIR / readme_filename
+        
+        try:
+            save_readme(generated_readme, str(readme_path))
+            print(f"✅ README saved to: {readme_filename}")
+        except Exception as e:
+            print(f"⚠️  Failed to save README: {e}")
+            readme_filename = None
+        
         print(f"\n{'='*60}")
         print(f"✅ Pipeline Complete!")
         print(f"{'='*60}\n")
@@ -246,6 +263,7 @@ def generate_documentation():
             'success': True,
             'message': 'Documentation generated successfully',
             'output_file': output_filename,
+            'readme_file': readme_filename,
             'data': {
                 'extracted_features': features,
                 'similar_readmes': similar_readmes_response,
@@ -301,13 +319,22 @@ def search_readmes():
         
         # Format results for response
         formatted_results = []
+        seen_urls = set()
         for result in results:
+            repo_url = result.get('repo_url', '')
+    
+            # Skip duplicates based on repo_url
+            if repo_url and repo_url in seen_urls:
+                continue
+            if repo_url:
+                seen_urls.add(repo_url)
+    
             formatted_results.append({
-                'title': result.get('title', result.get('source', 'Unknown')),
+                'title': result.get('title', 'Unknown'),
                 'source': result.get('source', ''),
-                'repo_url': result.get('repo_url', ''),
+                'repo_url': repo_url,
                 'similarity_score': result.get('similarity_score', 0),
-                'content': result.get('content', '')
+                'content': result.get('full_content', result.get('content', ''))  # Fix: Get full_content first, fallback to content
             })
         
         return jsonify({
