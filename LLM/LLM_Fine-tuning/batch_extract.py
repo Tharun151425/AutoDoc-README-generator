@@ -6,20 +6,8 @@ import sys
 
 # Paste your GitHub links here (one per line)
 LINKS = """
-https://github.com/VishalBhat07/journal-website
-https://github.com/VishalBhat07/CPU-scheduling-visualizer
-https://github.com/VishalBhat07/roadmap-forge
-https://github.com/Tharun151425/event_planner
-https://github.com/VishalBhat07/neural-shield
-https://github.com/Tharun151425/SmartBite-Calorie_Detection
-https://github.com/withspectrum/spectrum
-https://github.com/oldboyxx/jira_clone
-https://github.com/cypress-io/cypress-realworld-app
-https://github.com/zesty-io/manager-ui
-https://github.com/rails/solid_queue
-https://github.com/HospitalRun/hospitalrun
-https://github.com/Thogaruchesti-hemanth/ProCalx
-https://github.com/Unvanquished/Unvanquished
+https://github.com/chicago-tool-library/circulate
+https://github.com/gesteves/denali
 """.strip().split('\n')
 
 # Filter empty lines
@@ -34,7 +22,7 @@ for i, link in enumerate(links, 1):
     
     result = subprocess.run(
         [sys.executable, "dataset_extractor.py", link],
-        cwd=r"c:\Users\tharu\Music\Nuclear Launch Codes\AutoDoc\LLM\LLM_Fine-tuning"
+        cwd=r"C:\Users\vssre\projects\autodoc\LLM\LLM_Fine-tuning"
     )
     
     if result.returncode != 0:
