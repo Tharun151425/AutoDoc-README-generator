@@ -6,20 +6,25 @@ import sys
 
 # Paste your GitHub links here (one per line)
 LINKS = """
-https://github.com/VishalBhat07/journal-website
-https://github.com/VishalBhat07/CPU-scheduling-visualizer
-https://github.com/VishalBhat07/roadmap-forge
-https://github.com/Tharun151425/event_planner
-https://github.com/VishalBhat07/neural-shield
-https://github.com/Tharun151425/SmartBite-Calorie_Detection
-https://github.com/withspectrum/spectrum
-https://github.com/oldboyxx/jira_clone
-https://github.com/cypress-io/cypress-realworld-app
-https://github.com/zesty-io/manager-ui
-https://github.com/rails/solid_queue
-https://github.com/HospitalRun/hospitalrun
-https://github.com/Thogaruchesti-hemanth/ProCalx
-https://github.com/Unvanquished/Unvanquished
+https://github.com/lincity-ng/lincity-ng
+https://github.com/geany/geany
+https://github.com/coolyashas/VideoSys
+https://github.com/servo/servo
+https://github.com/actix/actix-web
+https://github.com/BurntSushi/ripgrep
+https://github.com/rwf2/Rocket
+https://github.com/XAMPPRocky/tokei
+https://github.com/bevyengine/bevy
+https://github.com/tikv/tikv
+https://github.com/denoland/deno
+https://github.com/eza-community/eza
+https://github.com/rust-lang/rust-analyzer
+https://github.com/tokio-rs/mini-redis/
+https://github.com/redpanda-data/connect
+https://github.com/argoproj/argo-cd
+https://github.com/milvus-io/milvus
+https://github.com/jesseduffield/lazydocker
+https://github.com/containers/podman
 """.strip().split('\n')
 
 # Filter empty lines
@@ -34,7 +39,7 @@ for i, link in enumerate(links, 1):
     
     result = subprocess.run(
         [sys.executable, "dataset_extractor.py", link],
-        cwd=r"c:\Users\tharu\Music\Nuclear Launch Codes\AutoDoc\LLM\LLM_Fine-tuning"
+        cwd="/Users/vishalbhat/RVCE/SEM 5/NLP/EL/AutoDoc/LLM/LLM_Fine-tuning"
     )
     
     if result.returncode != 0:
