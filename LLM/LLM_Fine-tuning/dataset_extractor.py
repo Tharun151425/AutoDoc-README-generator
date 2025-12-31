@@ -241,6 +241,7 @@ def create_training_example(input_prompt: str, readme_content: str, repo_url: st
     
     This is the SIMPLE format - just input and output!
     """
+    print(readme_content)
     return {
         # "input": input_prompt,
         "output": readme_content
