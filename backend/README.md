@@ -1,6 +1,6 @@
 # AutoDoc Backend
 
-Flask backend for extracting repository features and generating documentation.
+Flask backend for extracting repository features, RAG-based template search, and AI-powered documentation generation using Gemini.
 
 ## 🚀 Setup
 
@@ -11,17 +11,28 @@ cd backend
 pip install -r requirements.txt
 ```
 
-### 2. Set Environment Variable
+### 2. Set Environment Variables
 
-Make sure you have your GROQ API key set:
+Create a `.env` file (or copy from `.env.example`):
 
 ```bash
-export GROQ_API_KEY="your_api_key_here"
+# Groq API Key (for repo extraction LLM features)
+GROQ_API_KEY=your_groq_api_key_here
+
+# Gemini API Key (for README and flowchart generation)
+GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
-Or the default key in `repo_extractor.py` will be used.
+### 3. Generate Embeddings (First Time)
 
-### 3. Run the Server
+Before using RAG search, you need to generate the embeddings:
+
+```bash
+cd ../Embedding
+python generate_embeddings.py
+```
+
+### 4. Run the Server
 
 ```bash
 python app.py
@@ -46,10 +57,12 @@ Response:
 }
 ```
 
-### Extract Repository
+### 🚀 Generate Complete Documentation (Main Endpoint)
+
+Complete pipeline: Extract repo features → RAG search → Generate README & Flowcharts
 
 ```bash
-POST /api/extract-repo
+POST /api/generate-docs
 Content-Type: application/json
 
 {
@@ -62,17 +75,110 @@ Response:
 ```json
 {
   "success": true,
-  "message": "Repository extracted successfully",
+  "message": "Documentation generated successfully",
   "output_file": "repository_20231231_123456.json",
   "data": {
-    "repo_url": "...",
-    "tech_stack": [...],
-    "file_summaries": [...],
-    "installation_steps": [...],
-    "usage_examples": [...],
-    "contributors": [...],
-    ...
+    "extracted_features": {
+      "repo_url": "...",
+      "tech_stack": [...],
+      "file_summaries": [...],
+      ...
+    },
+    "similar_readmes": [
+      {
+        "title": "Similar Project",
+        "source": "vishal.jsonl",
+        "similarity_score": 0.85,
+        "content_preview": "..."
+      }
+    ],
+    "generated_readme": "# Project Name\n\n...",
+    "flowcharts": [
+      "flowchart TD\n    A[User] --> B[Frontend]\n    ..."
+    ]
   }
+}
+```
+
+### Extract Repository Only
+
+```bash
+POST /api/extract-repo
+Content-Type: application/json
+
+{
+  "repo_url": "https://github.com/username/repository"
+}
+```
+
+### Search Similar READMEs (RAG)
+
+```bash
+POST /api/search-readmes
+Content-Type: application/json
+
+# Option 1: Direct query
+{
+  "query": "React authentication app with Firebase",
+  "top_k": 5
+}
+
+# Option 2: Feature-based search
+{
+  "features": { ... extracted features ... },
+  "top_k": 3
+}
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "results": [
+    {
+      "title": "Project Name",
+      "source": "vishal.jsonl",
+      "repo_url": "https://github.com/...",
+      "similarity_score": 0.92,
+      "content": "# Full README content..."
+    }
+  ],
+  "count": 5
+}
+```
+
+### Generate README Only
+
+```bash
+POST /api/generate-readme
+Content-Type: application/json
+
+{
+  "features": { ... extracted features ... },
+  "similar_readmes": [ ... optional RAG results ... ]
+}
+```
+
+### Generate Flowcharts Only
+
+```bash
+POST /api/generate-flowcharts
+Content-Type: application/json
+
+{
+  "features": { ... extracted features ... }
+}
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "flowcharts": [
+    "flowchart TD\n    A[User] --> B[Frontend]..."
+  ]
 }
 ```
 
@@ -82,42 +188,55 @@ Response:
 GET /api/get-extracted/<filename>
 ```
 
-Response:
-
-```json
-{
-  "success": true,
-  "data": { ... }
-}
-```
-
 ## 📁 Project Structure
 
 ```
 backend/
 ├── app.py                 # Flask application with API routes
 ├── repo_extractor.py      # Repository feature extraction logic
+├── rag_search.py          # RAG search engine for README templates
+├── gemini_llm.py          # Gemini LLM integration for generation
 ├── requirements.txt       # Python dependencies
-├── extracted_repos/       # Stored JSON outputs (created automatically)
-└── temp_repos/           # Temporary cloned repos (auto-cleaned)
+├── .env                   # Environment variables (API keys)
+├── extracted_repos/       # Saved extraction results
+└── temp_repos/            # Temporary cloned repositories
 ```
 
-## 🔧 How It Works
+## 🔧 Architecture
 
-1. **Frontend sends repo URL** → POST to `/api/extract-repo`
-2. **Backend clones the repo** → Temporarily stored in `temp_repos/`
-3. **Extracts features**:
-   - File structure analysis
-   - Tech stack detection
-   - File summaries using LLM
-   - Installation steps generation
-   - Usage examples
-   - Contributors list
-   - API endpoints
-   - Screenshots
-4. **Saves JSON locally** → Stored in `extracted_repos/`
-5. **Returns data to frontend** → JSON response with all features
-6. **Cleans up** → Removes cloned repo from temp directory
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        Frontend Request                          │
+│                    POST /api/generate-docs                       │
+└─────────────────────────┬───────────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  Step 1: Extract Repository Features (repo_extractor.py)        │
+│  - Clone repo, analyze files, extract tech stack                │
+│  - Generate file summaries using Groq LLM                       │
+└─────────────────────────┬───────────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  Step 2: RAG Search (rag_search.py)                             │
+│  - Search FAISS index for similar README templates              │
+│  - Return top-k similar documents with scores                   │
+└─────────────────────────┬───────────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  Step 3: Generate Documentation (gemini_llm.py)                 │
+│  - Call Gemini API to generate README                           │
+│  - Call Gemini API to generate Mermaid flowcharts               │
+└─────────────────────────┬───────────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Return Complete Response                     │
+│   { features, similar_readmes, generated_readme, flowcharts }   │
+└─────────────────────────────────────────────────────────────────┘
+```
 
 ## 🧪 Testing
 
@@ -127,19 +246,28 @@ Test the API with curl:
 # Health check
 curl http://localhost:8080/healthy
 
-# Extract a repo
-curl -X POST http://localhost:8080/api/extract-repo \
+# Generate complete documentation
+curl -X POST http://localhost:8080/api/generate-docs \
   -H "Content-Type: application/json" \
-  -d '{"repo_url": "https://github.com/torvalds/linux"}'
+  -d '{"repo_url": "https://github.com/username/repo"}'
+
+# Search similar READMEs
+curl -X POST http://localhost:8080/api/search-readmes \
+  -H "Content-Type: application/json" \
+  -d '{"query": "React app with authentication"}'
 ```
 
 ## 🔐 Environment Variables
 
-- `GROQ_API_KEY`: Your Groq API key for LLM features (optional, has default)
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GROQ_API_KEY` | Yes | Groq API key for file summary generation |
+| `GEMINI_API_KEY` | Yes | Google Gemini API key for README/flowchart generation |
 
 ## 📝 Notes
 
 - Cloned repositories are automatically cleaned up after extraction
 - JSON files are saved with timestamps for versioning
-- The extractor handles both web dev and general programming projects
+- RAG search requires the embedding index to be generated first
+- The system gracefully handles missing dependencies
 - CORS is enabled for frontend communication
