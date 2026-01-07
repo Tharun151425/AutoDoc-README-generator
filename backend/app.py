@@ -5,12 +5,16 @@ import json
 from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
+from groq import Groq
 
 # Load environment variables
 load_dotenv()
 
 from repo_extractor import extract_repo_features
-from readme_converter import save_readme
+from readme_service import edit_readme_section
+
+# Initialize Groq client
+groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 # Lazy imports for RAG and Gemini (to handle missing dependencies gracefully)
 rag_search = None
@@ -65,6 +69,54 @@ def health_check():
         'status': 'healthy',
         'message': 'Backend is running successfully'
     }), 200
+
+
+@app.route('/edit-selection', methods=['POST'])
+def edit_selection():
+    """
+    Edit a selected section of the README using Groq LLM.
+    Expects JSON: {
+        "full_readme": "...",
+        "highlighted_text": "...",
+        "start_index": 123,
+        "instruction": "Make it more concise"
+    }
+    Returns: JSON with updated_readme
+    """
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['full_readme', 'highlighted_text', 'start_index', 'instruction']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Missing required field: {field}'}), 400
+        
+        full_readme = data['full_readme']
+        highlighted_text = data['highlighted_text']
+        start_index = data['start_index']
+        instruction = data['instruction']
+        
+        # Call the readme service
+        updated_readme = edit_readme_section(
+            groq_client=groq_client,
+            full_readme=full_readme,
+            highlighted_text=highlighted_text,
+            start_index=start_index,
+            instruction=instruction
+        )
+        
+        return jsonify({
+            'success': True,
+            'updated_readme': updated_readme
+        }), 200
+        
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:
+        print(f"Error in edit_selection: {e}")
+        return jsonify({'error': str(e)}), 500
+
 
 @app.route('/api/extract-repo', methods=['POST'])
 def extract_repo():

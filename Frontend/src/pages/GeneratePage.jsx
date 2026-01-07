@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   Eye,
   Edit3,
@@ -29,6 +29,7 @@ import {
   Circle,
   Zap,
   BookOpen,
+  RefreshCw,
 } from "lucide-react";
 import { FlowchartModal } from "../components/ui/FlowchartModal";
 
@@ -70,6 +71,17 @@ export function GeneratePage({ darkMode }) {
   const [hasGenerated, setHasGenerated] = useState(false);
   const [error, setError] = useState(null);
 
+  // Selection editing state
+  const [highlightedText, setHighlightedText] = useState("");
+  const [startIndex, setStartIndex] = useState(null);
+  const [showPopup, setShowPopup] = useState(false);
+  const [popupPosition, setPopupPosition] = useState({ top: 0, left: 0 });
+  const [instruction, setInstruction] = useState("");
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  const textareaRef = useRef(null);
+  const lastMousePosition = useRef({ x: 0, y: 0 });
+  const capturedMarkdown = useRef("");
+
   // Loading steps for the animation
   const loadingSteps = [
     {
@@ -103,6 +115,93 @@ export function GeneratePage({ darkMode }) {
       description: "Building architecture diagrams...",
     },
   ];
+
+  // Handle mouse movement for popup positioning
+  const handleMouseMove = (e) => {
+    lastMousePosition.current = { x: e.clientX, y: e.clientY };
+  };
+
+  // Handle text selection in the textarea
+  const handleTextSelection = (e) => {
+    if (showPopup) return; // Don't update selection if popup is already showing
+
+    const textarea = e.target;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    if (start !== end) {
+      const selectedText = textarea.value.substring(start, end);
+      // Capture the exact textarea value at selection time (ref for immediate access)
+      // This ensures indices match since browsers normalize \r\n to \n on Windows
+      capturedMarkdown.current = textarea.value;
+      setHighlightedText(selectedText);
+      setStartIndex(start);
+
+      // Calculate popup position based on mouse position
+      const container = textarea.parentElement;
+      const containerRect = container.getBoundingClientRect();
+
+      // Use event coordinates if available, otherwise use last known mouse position
+      const mouseX = e.clientX || lastMousePosition.current.x;
+      const mouseY = e.clientY || lastMousePosition.current.y;
+
+      const top = mouseY - containerRect.top + 20;
+      const left = Math.min(
+        mouseX - containerRect.left,
+        containerRect.width - 300
+      );
+
+      setPopupPosition({ top, left: Math.max(left, 10) });
+      setShowPopup(true);
+    }
+  };
+
+  // Cancel the selection popup
+  const handleCancel = () => {
+    setShowPopup(false);
+    setInstruction("");
+    setHighlightedText("");
+    setStartIndex(null);
+  };
+
+  // Regenerate the selected text using the backend API
+  const handleRegenerate = async () => {
+    if (!instruction.trim()) return;
+
+    setIsRegenerating(true);
+
+    try {
+      const response = await fetch("http://localhost:8080/edit-selection", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          full_readme: capturedMarkdown.current,
+          highlighted_text: highlightedText,
+          start_index: startIndex,
+          instruction: instruction,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.updated_readme) {
+        setMarkdown(data.updated_readme);
+        console.log("README updated successfully");
+      } else {
+        console.error("Error from API:", data.error || "Unknown error");
+      }
+    } catch (error) {
+      console.error("Failed to call API:", error);
+    } finally {
+      setIsRegenerating(false);
+      setShowPopup(false);
+      setInstruction("");
+      setHighlightedText("");
+      setStartIndex(null);
+    }
+  };
 
   const renderMarkdown = (text) => {
     if (!text) return '<div class="markdown-content"></div>';
@@ -981,18 +1080,105 @@ export function GeneratePage({ darkMode }) {
                     </div>
                   </div>
 
-                  <div className="p-6 min-h-[600px] max-h-[800px] overflow-y-auto">
+                  <div className="p-6 min-h-[600px] max-h-[800px] overflow-y-auto relative">
                     {mode === "edit" ? (
-                      <textarea
-                        value={markdown}
-                        onChange={(e) => setMarkdown(e.target.value)}
-                        className={`w-full h-full min-h-[550px] font-mono text-sm outline-none resize-none ${
-                          darkMode
-                            ? "bg-transparent text-gray-300"
-                            : "bg-transparent"
-                        }`}
-                        placeholder="Write your README in markdown..."
-                      />
+                      <>
+                        <textarea
+                          ref={textareaRef}
+                          value={markdown}
+                          onChange={(e) => setMarkdown(e.target.value)}
+                          onSelect={handleTextSelection}
+                          onMouseUp={handleTextSelection}
+                          onMouseMove={handleMouseMove}
+                          onKeyUp={handleTextSelection}
+                          className={`w-full h-full min-h-[550px] font-mono text-sm outline-none resize-none ${
+                            darkMode
+                              ? "bg-transparent text-gray-300"
+                              : "bg-transparent"
+                          }`}
+                          placeholder="Write your README in markdown..."
+                        />
+
+                        {/* Selection Popup */}
+                        {showPopup && highlightedText && (
+                          <div
+                            className={`absolute z-50 p-4 rounded-lg shadow-2xl ${
+                              darkMode
+                                ? "bg-gray-800 border border-cyan-500/30"
+                                : "bg-white border border-gray-300"
+                            }`}
+                            style={{
+                              top: popupPosition.top,
+                              left: Math.min(popupPosition.left, 250),
+                              minWidth: "280px",
+                              maxWidth: "350px",
+                            }}
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <span
+                                className={`text-sm font-semibold ${
+                                  darkMode ? "text-gray-200" : "text-gray-700"
+                                }`}
+                              >
+                                Edit Selection
+                              </span>
+                              <button
+                                onClick={handleCancel}
+                                className={`p-1 rounded hover:bg-gray-200 ${
+                                  darkMode
+                                    ? "hover:bg-gray-700 text-gray-400"
+                                    : ""
+                                }`}
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            <textarea
+                              value={instruction}
+                              onChange={(e) => setInstruction(e.target.value)}
+                              placeholder="Enter your instruction (e.g., 'Make it more concise')"
+                              className={`w-full p-3 rounded-lg text-sm outline-none resize-none mb-3 ${
+                                darkMode
+                                  ? "bg-gray-900 border border-cyan-500/20 text-gray-300 placeholder-gray-500 focus:border-cyan-500"
+                                  : "bg-gray-50 border border-gray-200 text-gray-700 placeholder-gray-400 focus:ring-2 focus:ring-blue-500"
+                              }`}
+                              rows={3}
+                            />
+
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={handleRegenerate}
+                                disabled={!instruction.trim() || isRegenerating}
+                                className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-lg font-medium hover:from-cyan-600 hover:to-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-cyan-500/30"
+                              >
+                                {isRegenerating ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span>Regenerating...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <RefreshCw className="w-4 h-4" />
+                                    <span>Regenerate</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                onClick={handleCancel}
+                                disabled={isRegenerating}
+                                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                                  darkMode
+                                    ? "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                                } disabled:opacity-50`}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
                     ) : (
                       <div
                         className="prose prose-blue max-w-none"

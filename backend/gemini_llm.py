@@ -140,9 +140,230 @@ Generate the complete README.md content:"""
         return generate_fallback_readme(features)
 
 
+def sanitize_mermaid_label(label: str) -> str:
+    """
+    Sanitize a label to be safe for Mermaid syntax.
+    Removes or replaces characters that would break parsing.
+    """
+    # Replace parentheses with dashes (they conflict with shape syntax)
+    label = label.replace("(", " - ").replace(")", "")
+    # Replace square brackets (they conflict with shape syntax)
+    label = label.replace("[", " - ").replace("]", "")
+    # Replace curly braces (they conflict with diamond/hexagon syntax)
+    label = label.replace("{", " - ").replace("}", "")
+    # Replace pipe characters (they conflict with edge labels)
+    label = label.replace("|", "/")
+    # Replace quotes
+    label = label.replace('"', "'")
+    # Remove any remaining problematic characters
+    label = label.replace("`", "'")
+    # Clean up multiple spaces
+    label = " ".join(label.split())
+    return label
+
+
+def build_mermaid_from_structure(diagram: dict) -> str:
+    """
+    Programmatically build Mermaid flowchart code from structured data.
+    
+    Args:
+        diagram: Dict with 'title', 'direction', 'nodes', 'edges', 'subgraphs'
+    
+    Returns:
+        Valid Mermaid flowchart code string
+    """
+    direction = diagram.get("direction", "TD")
+    nodes = diagram.get("nodes", [])
+    edges = diagram.get("edges", [])
+    subgraphs = diagram.get("subgraphs", [])
+    
+    lines = [f"flowchart {direction}"]
+    
+    # Node shape mappings
+    shape_map = {
+        "rectangle": ("[", "]"),
+        "rounded": ("(", ")"),
+        "stadium": ("([", "])"),
+        "cylinder": ("[(", ")]"),
+        "circle": ("((", "))"),
+        "diamond": ("{", "}"),
+        "hexagon": ("{{", "}}"),
+        "parallelogram": ("[/", "/]"),
+        "database": ("[(", ")]"),
+    }
+    
+    # Track which nodes are in subgraphs
+    nodes_in_subgraphs = set()
+    
+    # Build subgraphs first
+    for subgraph in subgraphs:
+        sg_id = subgraph.get("id", "subgraph")
+        sg_label = sanitize_mermaid_label(subgraph.get("label", sg_id))
+        sg_nodes = subgraph.get("nodes", [])
+        
+        lines.append(f"    subgraph {sg_id}[{sg_label}]")
+        
+        for node_id in sg_nodes:
+            nodes_in_subgraphs.add(node_id)
+            # Find node details
+            node = next((n for n in nodes if n.get("id") == node_id), None)
+            if node:
+                label = sanitize_mermaid_label(node.get("label", node_id))
+                shape = node.get("shape", "rectangle")
+                left, right = shape_map.get(shape, ("[", "]"))
+                lines.append(f"        {node_id}{left}{label}{right}")
+        
+        lines.append("    end")
+    
+    # Add standalone nodes (not in subgraphs)
+    for node in nodes:
+        node_id = node.get("id", "")
+        if node_id and node_id not in nodes_in_subgraphs:
+            label = sanitize_mermaid_label(node.get("label", node_id))
+            shape = node.get("shape", "rectangle")
+            left, right = shape_map.get(shape, ("[", "]"))
+            lines.append(f"    {node_id}{left}{label}{right}")
+    
+    # Arrow style mappings
+    arrow_map = {
+        "solid": "-->",
+        "dotted": "-.->",
+        "thick": "==>",
+        "invisible": "~~~",
+    }
+    
+    # Build edges
+    for edge in edges:
+        from_node = edge.get("from", "")
+        to_node = edge.get("to", "")
+        label = sanitize_mermaid_label(edge.get("label", ""))
+        style = edge.get("style", "solid")
+        
+        if from_node and to_node:
+            arrow = arrow_map.get(style, "-->")
+            if label:
+                lines.append(f"    {from_node} {arrow}|{label}| {to_node}")
+            else:
+                lines.append(f"    {from_node} {arrow} {to_node}")
+    
+    # Add styling for nodes
+    style_colors = {
+        "primary": "#4f46e5",
+        "secondary": "#7c3aed", 
+        "success": "#10b981",
+        "warning": "#f59e0b",
+        "danger": "#ef4444",
+        "info": "#3b82f6",
+        "light": "#e1f5fe",
+        "dark": "#1f2937",
+    }
+    
+    for node in nodes:
+        node_id = node.get("id", "")
+        color = node.get("color", "")
+        if node_id and color and color in style_colors:
+            lines.append(f"    style {node_id} fill:{style_colors[color]},color:#fff")
+    
+    return "\n".join(lines)
+
+
+def parse_gemini_diagram_response(text: str) -> list:
+    """
+    Parse Gemini's JSON response containing diagram structures.
+    
+    Args:
+        text: Raw response text from Gemini
+    
+    Returns:
+        List of diagram structure dictionaries
+    """
+    print(f"🔍 Parsing Gemini response ({len(text)} chars)...")
+    
+    # Clean up the text - remove markdown code block markers
+    cleaned_text = text.strip()
+    
+    # Remove ```json or ``` at the start
+    if cleaned_text.startswith("```json"):
+        cleaned_text = cleaned_text[7:].strip()
+    elif cleaned_text.startswith("```"):
+        cleaned_text = cleaned_text[3:].strip()
+    
+    # Remove ``` at the end
+    if cleaned_text.endswith("```"):
+        cleaned_text = cleaned_text[:-3].strip()
+    
+    # Try to parse the cleaned text as JSON
+    try:
+        data = json.loads(cleaned_text)
+        if isinstance(data, list):
+            print(f"✅ Parsed JSON array with {len(data)} diagrams")
+            return data
+        elif isinstance(data, dict) and "diagrams" in data:
+            print(f"✅ Parsed JSON object with diagrams key")
+            return data["diagrams"]
+        elif isinstance(data, dict):
+            print(f"✅ Parsed single JSON object")
+            return [data]
+    except json.JSONDecodeError as e:
+        print(f"🔸 Cleaned text JSON parse failed: {e}")
+    
+    # Try to extract JSON from markdown code blocks using multiple patterns
+    patterns = [
+        r'```json\s*([\s\S]*?)```',
+        r'```\s*([\s\S]*?)```',
+        r'`{3}json\s*([\s\S]*?)`{3}',
+    ]
+    
+    for pattern in patterns:
+        matches = re.findall(pattern, text, re.IGNORECASE)
+        if matches:
+            print(f"🔸 Found {len(matches)} code blocks with pattern")
+            for i, match in enumerate(matches):
+                try:
+                    data = json.loads(match.strip())
+                    if isinstance(data, list):
+                        print(f"✅ Parsed JSON array from code block with {len(data)} diagrams")
+                        return data
+                    elif isinstance(data, dict) and "diagrams" in data:
+                        return data["diagrams"]
+                    elif isinstance(data, dict):
+                        return [data]
+                except json.JSONDecodeError:
+                    continue
+    
+    # Try to find the outermost JSON array by finding balanced brackets
+    try:
+        start_idx = text.find('[')
+        if start_idx != -1:
+            bracket_count = 0
+            end_idx = start_idx
+            for i, char in enumerate(text[start_idx:], start_idx):
+                if char == '[':
+                    bracket_count += 1
+                elif char == ']':
+                    bracket_count -= 1
+                    if bracket_count == 0:
+                        end_idx = i + 1
+                        break
+            
+            if end_idx > start_idx:
+                json_str = text[start_idx:end_idx]
+                data = json.loads(json_str)
+                if isinstance(data, list):
+                    print(f"✅ Parsed JSON array using bracket matching with {len(data)} diagrams")
+                    return data
+    except json.JSONDecodeError as e:
+        print(f"🔸 Bracket matching parse failed: {e}")
+    
+    print("❌ Could not parse any diagrams from response")
+    print(f"📄 Full response:\n{text}")
+    return []
+
+
 def generate_flowcharts(features: dict) -> list:
     """
     Generate Mermaid flowchart diagrams for the project architecture.
+    Uses structured JSON output from Gemini and builds Mermaid code programmatically.
     
     Args:
         features: Extracted repository features
@@ -166,7 +387,7 @@ def generate_flowcharts(features: dict) -> list:
             file_roles[role] = []
         file_roles[role].append(summary.get("file", ""))
     
-    prompt = f"""You are an expert software architect. Generate Mermaid flowchart diagrams to visualize this project's architecture.
+    prompt = f"""You are an expert software architect. Analyze this project and describe its architecture as structured JSON data.
 
 ## Project Information:
 - Tech Stack: {', '.join(tech_stack)}
@@ -180,42 +401,79 @@ def generate_flowcharts(features: dict) -> list:
 {json.dumps(api_endpoints[:10], indent=2) if api_endpoints else "No API endpoints detected"}
 
 ## Instructions:
-Generate 2-3 Mermaid diagrams that would help developers understand this project:
+Generate 2-3 diagram definitions as a JSON array. Each diagram should describe the components and their connections.
 
-1. **Architecture Flowchart**: Show the overall system architecture, how different components interact (frontend, backend, database, APIs, etc.)
+Output a JSON array with this exact structure:
+```json
+[
+  {{
+    "title": "Architecture Overview",
+    "direction": "TD",
+    "nodes": [
+      {{"id": "user", "label": "User", "shape": "stadium", "color": "primary"}},
+      {{"id": "frontend", "label": "React Frontend", "shape": "rectangle", "color": "info"}},
+      {{"id": "api", "label": "API Server", "shape": "rectangle", "color": "success"}},
+      {{"id": "db", "label": "Database", "shape": "cylinder", "color": "warning"}}
+    ],
+    "edges": [
+      {{"from": "user", "to": "frontend", "label": "interacts", "style": "solid"}},
+      {{"from": "frontend", "to": "api", "label": "HTTP requests", "style": "solid"}},
+      {{"from": "api", "to": "db", "label": "queries", "style": "solid"}}
+    ],
+    "subgraphs": [
+      {{"id": "client", "label": "Client Layer", "nodes": ["user", "frontend"]}},
+      {{"id": "server", "label": "Server Layer", "nodes": ["api", "db"]}}
+    ]
+  }}
+]
+```
 
-2. **Data Flow Diagram**: Show how data flows through the application (user actions -> components -> services -> database)
+Available shapes: rectangle, rounded, stadium, cylinder, circle, diamond, hexagon, database
+Available colors: primary, secondary, success, warning, danger, info, light, dark
+Available edge styles: solid, dotted, thick
+Directions: TD (top-down), LR (left-right), BT (bottom-top), RL (right-left)
 
-3. **Component Hierarchy** (if applicable): Show the main component/module structure
+Rules:
+- Node IDs must be simple alphanumeric strings (no spaces or special chars)
+- Labels can be descriptive text
+- Keep each diagram to 8-15 nodes maximum
+- Create meaningful connections that show real data/control flow
+- Use subgraphs to group related components
 
-For each diagram:
-- Use proper Mermaid syntax (flowchart TD or graph TD)
-- Keep it clear and not too complex (max 15-20 nodes per diagram)
-- Use meaningful node names
-- Include proper styling if helpful
-- Add comments to explain each diagram
-
-Output each diagram in a separate ```mermaid code block with a descriptive comment above it.
-
-Generate the Mermaid diagrams:"""
+Generate the JSON array with 2-3 diagrams for this project:"""
 
     try:
         model = genai.GenerativeModel('gemini-2.5-flash')
         response = model.generate_content(
             prompt,
             generation_config=genai.types.GenerationConfig(
-                max_output_tokens=3000,
-                temperature=0.5,
+                max_output_tokens=8192,
+                temperature=0.3,
             )
         )
         
-        flowcharts = extract_mermaid_code(response.text)
+        print(response)
+        # Parse the structured response
+        diagrams = parse_gemini_diagram_response(response.text)
         
-        if not flowcharts:
-            # Generate basic fallback flowchart
-            flowcharts = [generate_fallback_flowchart(features)]
+        if diagrams:
+            # Build Mermaid code from each diagram structure
+            flowcharts = []
+            for diagram in diagrams:
+                try:
+                    mermaid_code = build_mermaid_from_structure(diagram)
+                    if mermaid_code:
+                        flowcharts.append(mermaid_code)
+                except Exception as e:
+                    print(f"⚠️ Error building diagram: {e}")
+                    continue
+            
+            if flowcharts:
+                return flowcharts
         
-        return flowcharts
+        # Fallback if parsing fails
+        print("⚠️ Could not parse Gemini response, using fallback")
+        return [generate_fallback_flowchart(features)]
         
     except Exception as e:
         print(f"❌ Gemini flowchart generation error: {e}")
